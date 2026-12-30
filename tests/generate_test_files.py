@@ -47,6 +47,61 @@ def generate_test_files():
     f.write(b"Hello, this is a Huffman compression test.")
     f.close()
 
+    # One byte
+    f = open(folder + "/one_byte.txt", "wb")
+    f.write(b"A")
+    f.close()
+
+    # Two different bytes
+    f = open(folder + "/two_bytes.txt", "wb")
+    f.write(b"AB")
+    f.close()
+
+    # Alternating characters
+    f = open(folder + "/alternating.txt", "wb")
+    f.write(b"AB" * 100)
+    f.close()
+
+    # Different character frequencies
+    f = open(folder + "/different_frequency.txt", "wb")
+    f.write(b"A" * 100 + b"B" * 10 + b"C")
+    f.close()
+
+    # Null bytes
+    f = open(folder + "/null_bytes.bin", "wb")
+    f.write(b"\x00" * 100)
+    f.close()
+
+    # Maximum byte value
+    f = open(folder + "/max_bytes.bin", "wb")
+    f.write(b"\xff" * 100)
+    f.close()
+
+    # Unicode text
+    f = open(folder + "/unicode.txt", "wb")
+    f.write("ሰላም ኢትዮጵያ 😊 café".encode("utf-8"))
+    f.close()
+
+    # Spaces, tabs and newlines
+    f = open(folder + "/whitespace.txt", "wb")
+    f.write(b"   \n\t\n   \t")
+    f.close()
+
+    # Exactly 8 encoded bits
+    f = open(folder + "/exact_boundary.txt", "wb")
+    f.write(b"ABABABAB")
+    f.close()
+
+    # 9 encoded bits requiring padding
+    f = open(folder + "/padding.txt", "wb")
+    f.write(b"ABABABABA")
+    f.close()
+
+    # Random binary data
+    f = open(folder + "/random.bin", "wb")
+    f.write(os.urandom(10000))
+    f.close()
+
     print("All test files generated successfully.")
 
 
