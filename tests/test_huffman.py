@@ -286,13 +286,120 @@ class TestHuffman(unittest.TestCase):
 
         # Remove the last byte from the compressed file
         data = self.read_bytes(self.compressed)
-        
+
         self.write_bytes(self.compressed, data[:-1])
 
         # Decompression should fail
         result = self.run_command("decompress", self.compressed, self.restored)
         self.assertNotEqual(result.returncode, 0)
 
+    def test_empty_archive(self):
+        self.write_bytes(self.compressed, b"")
+
+        result = self.run_command(
+            "decompress",
+            self.compressed,
+            self.restored
+        )
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_incomplete_signature(self):
+        self.write_bytes(self.compressed, b"HU")
+
+        result = self.run_command(
+            "decompress",
+            self.compressed,
+            self.restored
+        )
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_missing_frequency_count(self):
+        self.write_bytes(self.compressed, b"HUF1\n")
+
+        result = self.run_command(
+            "decompress",
+            self.compressed,
+            self.restored
+        )
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_too_many_distinct_bytes(self):
+        self.write_bytes(
+            self.compressed,
+            b"HUF1\n257\n"
+        )
+
+        result = self.run_command(
+            "decompress",
+            self.compressed,
+            self.restored
+        )
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_invalid_byte_value(self):
+        self.write_bytes(
+            self.compressed,
+            b"HUF1\n1\n256 10\n"
+        )
+
+        result = self.run_command(
+            "decompress",
+            self.compressed,
+            self.restored
+        )
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_zero_frequency(self):
+        self.write_bytes(
+            self.compressed,
+            b"HUF1\n1\n65 0\n"
+        )
+
+        result = self.run_command(
+            "decompress",
+            self.compressed,
+            self.restored
+        )
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_duplicate_byte_entry(self):
+        self.write_bytes(
+            self.compressed,
+            b"HUF1\n2\n65 10\n65 5\n"
+        )
+
+        result = self.run_command(
+            "decompress",
+            self.compressed,
+            self.restored
+        )
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_unsorted_frequency_table(self):
+        self.write_bytes(
+            self.compressed,
+            b"HUF1\n2\n66 10\n65 5\n"
+        )
+
+        result = self.run_command(
+            "decompress",
+            self.compressed,
+            self.restored
+        )
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_missing_input_file(self):
+        missing = os.path.join(
+            self.temp_dir,
+            "missing.txt"
+        )
+
+        result = self.run_command(
+            "compress",
+            missing,
+            self.compressed
+        )
+        self.assertNotEqual(result.returncode, 0)
 
 if __name__ == "__main__":
     unittest.main()
