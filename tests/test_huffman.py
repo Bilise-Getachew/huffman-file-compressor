@@ -401,5 +401,83 @@ class TestHuffman(unittest.TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
 
+    def show_statistics(self, filename):
+        original = os.path.join(
+            self.test_folder,
+            filename
+        )
+        original_size = os.path.getsize(original)
+        compressed_size = os.path.getsize(
+            self.compressed
+        )
+
+        print("\nFile:", filename)
+        print("Original size:", original_size, "bytes")
+        print("Compressed size:", compressed_size, "bytes")
+
+        if original_size == 0:
+            print("Space saved: N/A")
+        else:
+            saved = (
+                (original_size - compressed_size)
+                / original_size
+            ) * 100
+
+            print("Space saved:", round(saved, 2), "%")
+
+    def test_compression_comparison(self):
+        files = [
+            "banana.txt",
+            "single.txt",
+            "alternating.txt",
+            "normal.txt",
+            "large.txt",
+            "random.bin",
+            "all_bytes.bin"
+        ]
+
+        for filename in files:
+            with self.subTest(filename=filename):
+                self.check_compression(filename)
+                self.show_statistics(filename)
+
+    def test_small_file_overhead(self):
+        self.check_compression("banana.txt")
+
+        original = os.path.join(
+            self.test_folder,
+            "banana.txt"
+        )
+        self.assertGreater(
+            os.path.getsize(self.compressed),
+            os.path.getsize(original)
+        )
+
+    def test_repeated_data_compression(self):
+        self.check_compression("large.txt")
+
+        original = os.path.join(
+            self.test_folder,
+            "large.txt"
+        )
+        self.assertLess(
+            os.path.getsize(self.compressed),
+            os.path.getsize(original)
+        )
+
+    def test_empty_file_statistics(self):
+        self.check_compression("empty.txt")
+
+        original = os.path.join(
+            self.test_folder,
+            "empty.txt"
+        )
+
+        self.assertEqual(os.path.getsize(original), 0)
+        self.assertEqual(
+            os.path.getsize(self.compressed),
+            7
+        )
+
 if __name__ == "__main__":
     unittest.main()
