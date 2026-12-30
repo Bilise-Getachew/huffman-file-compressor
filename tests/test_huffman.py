@@ -5,7 +5,8 @@ import sys
 import unittest
 
 from tests.generate_test_files import generate_test_files
-
+from huffman.compressor import count_frequencies
+from huffman.tree import build_tree, generate_codes
 
 class TestHuffman(unittest.TestCase):
 
@@ -163,10 +164,108 @@ class TestHuffman(unittest.TestCase):
 
         self.assertEqual(data[-2:], bytes([0x55, 0x00]))
 
+    def test_frequency_count(self):
+        data = b"BANANA"
+        frequencies = count_frequencies(data)
+        expected = {
+            65: 3,
+            66: 1,
+            78: 2
+        }
+        self.assertEqual(frequencies, expected)
+
+    def test_root_frequency(self):
+        data = b"BANANA"
+        frequencies = count_frequencies(data)
+        root = build_tree(frequencies)
+
+        self.assertEqual(root.frequency, len(data))
+
+    def test_prefix_free_codes(self):
+        data = b"BANANA"
+        frequencies = count_frequencies(data)
+        root = build_tree(frequencies)
+        codes = generate_codes(root)
+        values = list(codes.values())
+
+        for i in range(len(values)):
+            for j in range(len(values)):
+                if i != j:
+                    self.assertFalse(
+                        values[j].startswith(values[i])
+                    )
+
+    def test_shorter_code_for_frequent_byte(self):
+        data = b"A" * 100 + b"B" * 10 + b"C"
+        frequencies = count_frequencies(data)
+        root = build_tree(frequencies)
+        codes = generate_codes(root)
+
+        self.assertLessEqual(
+            len(codes[65]),
+            len(codes[66])
+        )
+
+        self.assertLessEqual(
+            len(codes[66]),
+            len(codes[67])
+        )
+
+    def test_leaf_count(self):
+        data = b"BANANA"
+        frequencies = count_frequencies(data)
+        root = build_tree(frequencies)
+
+        def count_leaves(node):
+            if node is None:
+                return 0
+            if node.is_leaf():
+                return 1
+            return (
+                count_leaves(node.left)
+                + count_leaves(node.right)
+            )
+
+        self.assertEqual(
+            count_leaves(root),
+            len(frequencies)
+        )
+
+    def test_total_node_count(self):
+        data = b"BANANA"
+        frequencies = count_frequencies(data)
+        root = build_tree(frequencies)
+
+        def count_nodes(node):
+            if node is None:
+                return 0
+            return (
+                1
+                + count_nodes(node.left)
+                + count_nodes(node.right)
+            )
+
+        distinct_bytes = len(frequencies)
+        self.assertEqual(
+            count_nodes(root),
+            2 * distinct_bytes - 1
+        )
+
+    def test_empty_tree(self):
+        root = build_tree({})
+        self.assertIsNone(root)
+
+    def test_single_node_tree(self):
+        frequencies = {65: 1000}
+        root = build_tree(frequencies)
+
+        self.assertTrue(root.is_leaf())
+        self.assertEqual(root.byte, 65)
+        self.assertEqual(root.frequency, 1000)
+
     def test_invalid_signature(self):
         # Create a file with an incorrect signature
         self.write_bytes(self.compressed, b"BAD1\n0\n")
-
         result = self.run_command("decompress", self.compressed, self.restored)
 
         self.assertNotEqual(result.returncode, 0)
@@ -174,7 +273,6 @@ class TestHuffman(unittest.TestCase):
     def test_missing_entry(self):
         # Create a file with an incomplete header
         self.write_bytes(self.compressed, b"HUF1\n2\n65 3\n")
-
         result = self.run_command("decompress", self.compressed, self.restored)
 
         self.assertNotEqual(result.returncode, 0)
@@ -184,17 +282,15 @@ class TestHuffman(unittest.TestCase):
 
         # Compress the file
         result = self.run_command("compress", original, self.compressed)
-
         self.assertEqual(result.returncode, 0)
 
         # Remove the last byte from the compressed file
         data = self.read_bytes(self.compressed)
-
+        
         self.write_bytes(self.compressed, data[:-1])
 
         # Decompression should fail
         result = self.run_command("decompress", self.compressed, self.restored)
-
         self.assertNotEqual(result.returncode, 0)
 
 
