@@ -1,7 +1,14 @@
+
 import os
 
+
 def generate_test_files():
-    folder = "test_files"
+    # Get the location of this Python file
+    tests_dir = os.path.dirname(os.path.abspath(__file__))
+
+    # Create test_files inside the tests folder
+    folder = os.path.join(tests_dir, "test_files")
+
     if not os.path.exists(folder):
         os.makedirs(folder)
 
@@ -41,4 +48,7 @@ def generate_test_files():
     f.close()
 
     print("All test files generated successfully.")
-generate_test_files()
+
+
+if __name__ == "__main__":
+    generate_test_files()
