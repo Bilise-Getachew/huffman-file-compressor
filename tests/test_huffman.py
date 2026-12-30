@@ -10,79 +10,102 @@ from tests.generate_test_files import generate_test_files
 class TestHuffman(unittest.TestCase):
 
     def setUp(self):
+        # Generate test files
         generate_test_files()
 
-        # Figure out where the project root is
+        # Get the project folder
         tests_dir = os.path.dirname(os.path.abspath(__file__))
         self.project_dir = os.path.dirname(tests_dir)
         self.test_folder = os.path.join(tests_dir, "test_files")
 
-        # Make a temporary output folder for each test
+        # Create a temporary folder
         self.temp_dir = os.path.join(tests_dir, "temp_out")
+
         if os.path.exists(self.temp_dir):
             shutil.rmtree(self.temp_dir)
+
         os.makedirs(self.temp_dir)
 
         self.compressed = os.path.join(self.temp_dir, "compressed.huf")
         self.restored = os.path.join(self.temp_dir, "restored.txt")
 
     def tearDown(self):
+        # Delete the temporary folder after testing
         if os.path.exists(self.temp_dir):
             shutil.rmtree(self.temp_dir)
 
     def run_command(self, action, input_file, output_file):
-        main_py = os.path.join(self.project_dir, "main.py")
+        main = os.path.join(self.project_dir, "main.py")
+
         return subprocess.run(
-            [sys.executable, main_py, action, input_file, output_file],
+            [sys.executable, main, action, input_file, output_file],
             capture_output=True,
             text=True
         )
 
-    def read_bytes(self, path):
-        f = open(path, "rb")
-        data = f.read()
-        f.close()
-        return data
+    def read_bytes(self, filename):
+        with open(filename, "rb") as file:
+            return file.read()
 
-    def write_bytes(self, path, data):
-        f = open(path, "wb")
-        f.write(data)
-        f.close()
+    def write_bytes(self, filename, data):
+        with open(filename, "wb") as file:
+            file.write(data)
 
     def check_compression(self, filename):
         original = os.path.join(self.test_folder, filename)
 
-        # Compress the original file
+        # Compress the file
         result = self.run_command("compress", original, self.compressed)
+
         self.assertEqual(result.returncode, 0)
         self.assertTrue(os.path.exists(self.compressed))
 
-        # Decompress the compressed file
+        # Decompress the file
         result = self.run_command("decompress", self.compressed, self.restored)
+
         self.assertEqual(result.returncode, 0)
         self.assertTrue(os.path.exists(self.restored))
 
-        # Compare original and restored content
-        self.assertEqual(self.read_bytes(original), self.read_bytes(self.restored))
+        # Check if both files have the same content
+        original_data = self.read_bytes(original)
+        restored_data = self.read_bytes(self.restored)
+
+        self.assertEqual(original_data, restored_data)
 
     def test_empty_file(self):
         self.check_compression("empty.txt")
+
+        # Empty file should have only a header
         self.assertEqual(os.path.getsize(self.compressed), 7)
 
     def test_single_character(self):
         self.check_compression("single.txt")
 
+        # Check the header for 1000 A characters
+        data = self.read_bytes(self.compressed)
+
+        self.assertEqual(data, b"HUF1\n1\n65 1000\n")
+
     def test_banana(self):
         self.check_compression("banana.txt")
+
+        # Check the compressed file size
         self.assertEqual(os.path.getsize(self.compressed), 24)
 
         data = self.read_bytes(self.compressed)
+
+        # Check the header
+        self.assertEqual(data[:-2], b"HUF1\n3\n65 3\n66 1\n78 2\n")
+
+        # Check the encoded data
         self.assertEqual(data[-2:], bytes([0x9B, 0x00]))
 
     def test_abcd(self):
         self.check_compression("abcd.txt")
 
         data = self.read_bytes(self.compressed)
+
+        # Check the last byte
         self.assertEqual(data[-1:], bytes([0x1B]))
 
     def test_all_bytes(self):
@@ -90,32 +113,45 @@ class TestHuffman(unittest.TestCase):
 
     def test_large_file(self):
         self.check_compression("large.txt")
+
+        # Check if the file size is reduced
         self.assertLess(os.path.getsize(self.compressed), 6000)
 
     def test_normal_text(self):
         self.check_compression("normal.txt")
 
     def test_invalid_signature(self):
+        # Create a file with an incorrect signature
         self.write_bytes(self.compressed, b"BAD1\n0\n")
+
         result = self.run_command("decompress", self.compressed, self.restored)
+
         self.assertNotEqual(result.returncode, 0)
 
     def test_missing_entry(self):
+        # Create a file with an incomplete header
         self.write_bytes(self.compressed, b"HUF1\n2\n65 3\n")
+
         result = self.run_command("decompress", self.compressed, self.restored)
+
         self.assertNotEqual(result.returncode, 0)
 
     def test_truncated_payload(self):
         original = os.path.join(self.test_folder, "banana.txt")
 
+        # Compress the file
         result = self.run_command("compress", original, self.compressed)
+
         self.assertEqual(result.returncode, 0)
 
-        # Remove the last byte
+        # Remove the last byte from the compressed file
         data = self.read_bytes(self.compressed)
+
         self.write_bytes(self.compressed, data[:-1])
 
+        # Decompression should fail
         result = self.run_command("decompress", self.compressed, self.restored)
+
         self.assertNotEqual(result.returncode, 0)
 
 

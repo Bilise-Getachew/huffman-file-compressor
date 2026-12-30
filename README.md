@@ -74,7 +74,11 @@ For decompression, the program reads the frequency table, rebuilds the Huffman t
 
 ### Requirements
 
-Make sure Python 3 is installed on your computer.
+## Build Instructions
+
+This project is written in Python, so no separate build step is required.
+
+Make sure Python 3 is installed before running the program.
 
 ### Compression
 
