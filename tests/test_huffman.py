@@ -120,6 +120,49 @@ class TestHuffman(unittest.TestCase):
     def test_normal_text(self):
         self.check_compression("normal.txt")
 
+    def test_one_byte(self):
+        self.check_compression("one_byte.txt")
+
+    def test_two_bytes(self):
+        self.check_compression("two_bytes.txt")
+
+    def test_alternating_characters(self):
+        self.check_compression("alternating.txt")
+
+    def test_different_frequencies(self):
+        self.check_compression("different_frequency.txt")
+
+    def test_null_bytes(self):
+        self.check_compression("null_bytes.bin")
+
+    def test_max_bytes(self):
+        self.check_compression("max_bytes.bin")
+
+    def test_unicode(self):
+        self.check_compression("unicode.txt")
+
+    def test_whitespace(self):
+        self.check_compression("whitespace.txt")
+
+    def test_random_binary(self):
+        self.check_compression("random.bin")
+
+    def test_exact_boundary(self):
+        self.check_compression("exact_boundary.txt")
+
+        # 8 bits should require exactly one payload byte
+        data = self.read_bytes(self.compressed)
+
+        self.assertEqual(data[-1:], bytes([0x55]))
+
+    def test_padding(self):
+        self.check_compression("padding.txt")
+
+        # 9 bits should require two payload bytes
+        data = self.read_bytes(self.compressed)
+
+        self.assertEqual(data[-2:], bytes([0x55, 0x00]))
+
     def test_invalid_signature(self):
         # Create a file with an incorrect signature
         self.write_bytes(self.compressed, b"BAD1\n0\n")
