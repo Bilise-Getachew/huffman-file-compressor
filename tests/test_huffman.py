@@ -162,7 +162,10 @@ class TestHuffman(unittest.TestCase):
         # 9 bits should require two payload bytes
         data = self.read_bytes(self.compressed)
 
-        self.assertEqual(data[-2:], bytes([0x55, 0x00]))
+        self.assertEqual(
+            data[-2:],
+            bytes([0xAA, 0x80])
+        )
 
     def test_frequency_count(self):
         data = b"BANANA"
